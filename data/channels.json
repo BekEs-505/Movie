@@ -111,12 +111,12 @@
     {
       "name": "WWE",
       "poster": "https://upload.wikimedia.org/wikipedia/commons/c/c4/WWE_official_logo.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
-      "stream": "https://www.sawlivenow.com/embed/ch83_HD/",
+      "stream": "https://peak.fromthyheart.site/dailymotion/live/playlist/8.m3u8",
       "desc": "قناة WWE - بث مباشر",
       "sources": [
         {
           "label": "سيرفر مباشر",
-          "url": "https://www.sawlivenow.com/embed/ch83_HD/"
+          "url": "https://peak.fromthyheart.site/dailymotion/live/playlist/8.m3u8"
         }
       ]
     }
