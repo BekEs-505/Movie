@@ -217,6 +217,7 @@ img{display:block;max-width:100%}
 .pe-fallback:hover{background:rgba(139,92,246,.45);transform:translateY(-1px)}
 .player-error .pe-hint{font-size:.78rem;color:#fbbf24;margin-top:10px;max-width:340px;line-height:1.5;opacity:.85}
 
+/* ★ المواسم والحلقات */
 .seasons-wrap{margin-bottom:24px}
 .season-block{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .season-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;font-size:.92rem;font-weight:800;color:#c4b5fd;transition:.2s;width:100%;text-align:right;background:transparent;border:none;font-family:inherit}
@@ -321,6 +322,7 @@ img{display:block;max-width:100%}
   50% { opacity: .45; }
 }
 
+/* ★ زر ملء الشاشة السريع — على اليسار */
 .fs-quick-btn {
   position: absolute;
   top: 14px;
@@ -499,7 +501,7 @@ img{display:block;max-width:100%}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
-   Movie BekEs v7.6 — HTTP CHANNELS VIA NEW WINDOW
+   Movie BekEs v7.5 — MIXED CONTENT + YOUTUBE SUPPORT
    © 2025 B6_7E | بيكاس
    ═══════════════════════════════════════════════════════════════ */
 
@@ -520,6 +522,7 @@ const VIP_NO_SANDBOX_DOMAINS = [
   'vidspeed.org','www.vidspeed.org',
   'rubyvidhub.com',
   'morencius.com',
+  /* ★ NEW: YouTube + منصات الفيديو (بدون sandbox لدعم التشغيل) */
   'youtube.com','www.youtube.com','m.youtube.com','youtu.be',
   'youtube-nocookie.com','www.youtube-nocookie.com',
   'player.vimeo.com','vimeo.com',
@@ -1120,7 +1123,32 @@ if ('remote' in HTMLVideoElement.prototype){
 }
 
 /* ══════════════════════════════════════════════════════════════
-   ★★ حل HTTP للقنوات: فتح في نافذة جديدة ★★
+   ★★ حل مشكلة HTTP/HTTPS — رفع تلقائي + Proxy احتياطي ★★
+   ══════════════════════════════════════════════════════════════ */
+
+/* رفع تلقائي من HTTP إلى HTTPS */
+function resolvePlayableUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return rawUrl;
+  if (rawUrl.startsWith('//')) {
+    return 'https:' + rawUrl;
+  }
+  if (typeof location !== 'undefined' && location.protocol === 'https:' && /^http:\/\//i.test(rawUrl)) {
+    console.warn('[Player] ⚠ Auto-upgrade HTTP → HTTPS:', rawUrl);
+    return rawUrl.replace(/^http:\/\//i, 'https://');
+  }
+  return rawUrl;
+}
+
+/* Proxy احتياطي للمحتوى (MP4 / HLS / TS) — يُستخدم فقط عند فشل المحاولة المباشرة */
+function proxyMediaUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  if (/allorigins/i.test(url)) return null; // لا نضعف البروكسي على بروكسي
+  if (!/^https?:\/\//i.test(url)) return null;
+  return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ★ نهاية الإضافات
    ══════════════════════════════════════════════════════════════ */
 
 const EMBED_PATTERNS = [
@@ -1164,6 +1192,7 @@ function looksLikeHtmlPage(url){
 function normalizeEmbedUrl(url){
   const u = url.toLowerCase();
   try {
+    /* ★ دعم YouTube Playlist */
     if (u.includes('youtube.com/playlist') && new URL(url).searchParams.get('list')) {
       return 'https://www.youtube.com/embed/videoseries?list=' + new URL(url).searchParams.get('list');
     }
@@ -1195,6 +1224,15 @@ function detectStreamType(url){
   if (/[?&](?:format|type|ext|output|mime)=(?:mp4|webm|video\/mp4)/i.test(u)) return 'native';
   if (looksLikeHtmlPage(url)) return 'embed';
   return 'auto';
+}
+
+/* ★ لم يعد يحظر — يُرجع false دائماً ويُسجّل التحذير فقط */
+function checkMixedContent(url) {
+  if (typeof location === 'undefined') return false;
+  if (location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+    console.warn('[Player] ⚠ HTTP URL on HTTPS page (will attempt upgrade):', url);
+  }
+  return false;
 }
 
 function destroyEmbed(){
@@ -1312,18 +1350,24 @@ function sandboxForUrl(url){
   try { host = new URL(url).hostname.toLowerCase(); } catch(e) { return null; }
   for (const vip of VIP_NO_SANDBOX_DOMAINS) {
     if (host === vip || host.endsWith('.' + vip)) {
+      console.log('[Sandbox] ✅ VIP (no sandbox):', host);
       return null;
     }
   }
+  console.log('[Sandbox] 🔒 Strict sandbox:', host);
   return 'allow-scripts allow-same-origin';
 }
 
 function tryEmbed(url){
   return new Promise(resolve => {
+    /* ★ رفع تلقائي HTTP → HTTPS */
+    url = resolvePlayableUrl(url);
     const normalized = normalizeEmbedUrl(url);
     destroyPlayers(); hidePlayerError();
     video.style.display='none'; controls.style.display='none';
     bigPlay.classList.add('hide');
+    
+    /* ★ تم إزالة checkMixedContent — لا حظر بعد الآن */
     
     const iframe = document.createElement('iframe');
     const vip = isVIPDomain(normalized);
@@ -1338,6 +1382,7 @@ function tryEmbed(url){
         'camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; ' +
         'payment; usb; web-share; screen-wake-lock; xr-spatial-tracking');
       iframe.setAttribute('allowfullscreen', 'true');
+      console.log('[Embed] 🎯 VIP domain (no sandbox):', normalized);
     } else {
       iframe.setAttribute('referrerpolicy', 'no-referrer');
       iframe.setAttribute('allow',
@@ -1366,54 +1411,59 @@ async function playSource(url, forcedType = null){
     showPlayerError('لا يوجد رابط في هذا السيرفر.');
     return;
   }
-  
-  /* ★★★ الحل: إذا كانت قناة مباشرة (isLiveMode) والرابط HTTP → فتح في نافذة جديدة ★★★ */
-  if (isLiveMode && /^http:\/\//i.test(url)) {
-    try {
-      const win = window.open(url, '_blank');
-      if (win) {
-        setDataStatus('ok', '📺 تم فتح القناة',
-          'تم فتح البث في نافذة جديدة لتجاوز قيود المتصفح على روابط HTTP.',
-          8000);
-        loader.classList.remove('on');
-        bigPlay.classList.add('hide');
-        hidePlayerError();
-        /* عرض رسالة داخل المشغل أيضاً */
-        showPlayerError(
-          'تم فتح القناة في نافذة جديدة',
-          'المتصفح يمنع تشغيل روابط HTTP داخل صفحة HTTPS. القناة تعمل الآن في النافذة الجديدة.'
-        );
-        return;
-      } else {
-        showPlayerError(
-          'تم حظر النافذة الجديدة',
-          'يرجى السماح بالنوافذ المنبثقة لهذا الموقع، ثم إعادة المحاولة.'
-        );
-        return;
-      }
-    } catch(e) {
-      console.warn('[Player] window.open failed:', e);
-    }
-  }
-  
-  /* ★ للروابط HTTPS أو الأفلام: المتابعة العادية */
+  /* ★ رفع تلقائي HTTP → HTTPS */
+  url = resolvePlayableUrl(url);
   currentActiveUrl = url;
   currentActiveType = forcedType;
   lastAttemptUsedSandbox = false;
+  
+  /* ★ تم إزالة checkMixedContent — لا حظر */
   
   const token = ++playerAttemptToken;
   destroyPlayers(); hidePlayerError();
   loader.classList.add('on'); bigPlay.classList.add('hide');
   let type = forcedType || detectStreamType(url);
   if (type === 'embed' && !allowEmbed) type = 'auto';
+  console.log('[Player] Trying', type, '→', url);
   let ok = false;
   try {
     if (type === 'embed') {
       ok = await tryEmbed(url);
     }
-    else if (type === 'hls') ok = await tryHLS(url, 12000);
-    else if (type === 'mpegts') ok = await tryMPEGTS(url, 12000);
-    else if (type === 'native') ok = await tryNative(url, 10000);
+    else if (type === 'hls') {
+      ok = await tryHLS(url, 12000);
+      /* ★ محاولة Proxy إذا فشل المباشر */
+      if (!ok && token === playerAttemptToken) {
+        const pu = proxyMediaUrl(url);
+        if (pu) {
+          console.log('[Player] Retry HLS via proxy');
+          loader.classList.add('on');
+          ok = await tryHLS(pu, 15000);
+        }
+      }
+    }
+    else if (type === 'mpegts') {
+      ok = await tryMPEGTS(url, 12000);
+      if (!ok && token === playerAttemptToken) {
+        const pu = proxyMediaUrl(url);
+        if (pu) {
+          console.log('[Player] Retry MPEGTS via proxy');
+          loader.classList.add('on');
+          ok = await tryMPEGTS(pu, 15000);
+        }
+      }
+    }
+    else if (type === 'native') {
+      ok = await tryNative(url, 10000);
+      if (!ok && token === playerAttemptToken) {
+        const pu = proxyMediaUrl(url);
+        if (pu) {
+          console.log('[Player] Retry native via proxy');
+          loader.classList.add('on');
+          ok = await tryNative(pu, 15000);
+        }
+      }
+    }
     else {
       if (looksLikeHtmlPage(url) && allowEmbed) {
         ok = await tryEmbed(url);
@@ -1422,6 +1472,16 @@ async function playSource(url, forcedType = null){
         if (!ok && token === playerAttemptToken) ok = await tryNative(url, 5000);
         if (!ok && token === playerAttemptToken) ok = await tryMPEGTS(url, 5000);
         if (!ok && allowEmbed && token === playerAttemptToken) ok = await tryEmbed(url);
+        /* ★ آخر محاولة: Proxy */
+        if (!ok && token === playerAttemptToken) {
+          const pu = proxyMediaUrl(url);
+          if (pu) {
+            console.log('[Player] Auto: last resort via proxy');
+            loader.classList.add('on');
+            ok = await tryHLS(pu, 8000);
+            if (!ok && token === playerAttemptToken) ok = await tryNative(pu, 5000);
+          }
+        }
       }
     }
   } catch(e){ ok = false; }
@@ -1430,9 +1490,11 @@ async function playSource(url, forcedType = null){
   if (ok){
     bigPlay.classList.add('hide');
     hidePlayerError();
+    console.log('[Player] ✅ Success');
     updateCastButton();
   }
   else {
+    console.warn('[Player] ❌ Failed:', url);
     const vip = isVIPDomain(url);
     showPlayerError(
       'جرب سيرفراً آخر من القائمة',
