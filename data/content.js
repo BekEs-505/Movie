@@ -4741,12 +4741,12 @@ window.__CINEMA_DATA__ = {
     {
       "name": "Bein Sport 5",
       "poster": "https://cdn.miswag.me/images/images/miswag_oUHT2K.jpg",
-      "stream": "https://mixdrop.ps/e/owwdln3whlpmro",
+      "stream": "http://sportlive.cfd:1234/bein-5/tracks-v1a1/mono.m3u8",
       "desc": "قناة Bein Sport 5 — بث مباشر",
       "sources": [
         {
           "label": "سيرفر مباشر",
-          "url": "https://mixdrop.ps/e/owwdln3whlpmro"
+          "url": "http://sportlive.cfd:1234/bein-5/tracks-v1a1/mono.m3u8"
         }
       ]
     },
