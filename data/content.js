@@ -4729,12 +4729,12 @@ window.__CINEMA_DATA__ = {
     {
       "name": "Bein Sport 4",
       "poster": "https://cdn.miswag.me/images/images/miswag_oUHT2K.jpg",
-      "stream": "http://sportlive.cfd:1234/8k-bein4/tracks-v1a1/mono.m3u8",
+      "stream": "http://102.129.186.91:8080/live/22815823517128/15765795463530/677024.ts?token=bdzffH.aHcbXdH.X.aaacdUb.yHyyzHdddH.X.y.SA.ts.2fc6ce2ac88fb2f4e58c47dcb8ad0563080ff785823bebfe14432caae0c85ac1...NDQ5MzQ3ZGQueHl6OjIwNTI=",
       "desc": "قناة Bein Sport 4 — بث مباشر",
       "sources": [
         {
           "label": "سيرفر مباشر",
-          "url": "http://sportlive.cfd:1234/8k-bein4/tracks-v1a1/mono.m3u8"
+          "url": "http://102.129.186.91:8080/live/22815823517128/15765795463530/677024.ts?token=bdzffH.aHcbXdH.X.aaacdUb.yHyyzHdddH.X.y.SA.ts.2fc6ce2ac88fb2f4e58c47dcb8ad0563080ff785823bebfe14432caae0c85ac1...NDQ5MzQ3ZGQueHl6OjIwNTI="
         }
       ]
     },
