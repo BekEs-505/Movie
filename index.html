@@ -1865,7 +1865,7 @@ function openPlayer(data){
   mMeta.innerHTML    = data.meta || '';
   mStory.textContent = data.story || '';
   isLiveMode         = !!data.isLive;
-  allowEmbed         = !isLiveMode;
+  allowEmbed         = true;   
   liveBadge.classList.toggle('on', isLiveMode);
   currentSources = (data.sources || []).map(normalizeSource).filter(Boolean);
   currentSourceIndex = 0;
