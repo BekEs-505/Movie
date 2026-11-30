@@ -217,7 +217,6 @@ img{display:block;max-width:100%}
 .pe-fallback:hover{background:rgba(139,92,246,.45);transform:translateY(-1px)}
 .player-error .pe-hint{font-size:.78rem;color:#fbbf24;margin-top:10px;max-width:340px;line-height:1.5;opacity:.85}
 
-/* ★ المواسم والحلقات */
 .seasons-wrap{margin-bottom:24px}
 .season-block{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .season-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;font-size:.92rem;font-weight:800;color:#c4b5fd;transition:.2s;width:100%;text-align:right;background:transparent;border:none;font-family:inherit}
@@ -322,7 +321,6 @@ img{display:block;max-width:100%}
   50% { opacity: .45; }
 }
 
-/* ★ زر ملء الشاشة السريع — على اليسار */
 .fs-quick-btn {
   position: absolute;
   top: 14px;
@@ -522,7 +520,6 @@ const VIP_NO_SANDBOX_DOMAINS = [
   'vidspeed.org','www.vidspeed.org',
   'rubyvidhub.com',
   'morencius.com',
-  /* ★ NEW: YouTube + منصات الفيديو (بدون sandbox لدعم التشغيل) */
   'youtube.com','www.youtube.com','m.youtube.com','youtu.be',
   'youtube-nocookie.com','www.youtube-nocookie.com',
   'player.vimeo.com','vimeo.com',
@@ -1126,7 +1123,6 @@ if ('remote' in HTMLVideoElement.prototype){
    ★★ حل مشكلة HTTP/HTTPS — رفع تلقائي + Proxy احتياطي ★★
    ══════════════════════════════════════════════════════════════ */
 
-/* رفع تلقائي من HTTP إلى HTTPS */
 function resolvePlayableUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return rawUrl;
   if (rawUrl.startsWith('//')) {
@@ -1142,7 +1138,7 @@ function resolvePlayableUrl(rawUrl) {
 /* Proxy احتياطي للمحتوى (MP4 / HLS / TS) — يُستخدم فقط عند فشل المحاولة المباشرة */
 function proxyMediaUrl(url) {
   if (!url || typeof url !== 'string') return null;
-  if (/allorigins/i.test(url)) return null; // لا نضعف البروكسي على بروكسي
+  if (/allorigins/i.test(url)) return null;
   if (!/^https?:\/\//i.test(url)) return null;
   return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
 }
@@ -1182,6 +1178,19 @@ function isVIPDomain(url){
   return false;
 }
 
+/* ★ كشف خاص: هل الرابط هو 1vid.xyz/embed تحديداً؟ */
+function is1vidEmbedStrict(url){
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const isHost = (host === '1vid.xyz' || host === 'www.1vid.xyz');
+    const isEmbed = /\/embed(?:[\/?#]|$)/i.test(u.pathname + u.search + u.hash);
+    return isHost && isEmbed;
+  } catch(e) {
+    return /^https?:\/\/(?:www\.)?1vid\.xyz\/embed(?:[\/?#]|$)/i.test(url || '');
+  }
+}
+
 function looksLikeHtmlPage(url){
   if (!/^https?:\/\//i.test(url)) return false;
   if (/\.(m3u8|mp4|ts|webm|mkv|mov|m4v|ogv|ogg|flv|3gp|avi|wmv|mpd)(\?|#|$)/i.test(url)) return false;
@@ -1192,7 +1201,6 @@ function looksLikeHtmlPage(url){
 function normalizeEmbedUrl(url){
   const u = url.toLowerCase();
   try {
-    /* ★ دعم YouTube Playlist */
     if (u.includes('youtube.com/playlist') && new URL(url).searchParams.get('list')) {
       return 'https://www.youtube.com/embed/videoseries?list=' + new URL(url).searchParams.get('list');
     }
@@ -1226,7 +1234,6 @@ function detectStreamType(url){
   return 'auto';
 }
 
-/* ★ لم يعد يحظر — يُرجع false دائماً ويُسجّل التحذير فقط */
 function checkMixedContent(url) {
   if (typeof location === 'undefined') return false;
   if (location.protocol === 'https:' && /^http:\/\//i.test(url)) {
@@ -1345,33 +1352,32 @@ function tryMPEGTS(url, timeoutMs){
   });
 }
 
+/* ★ الصندوق الرملي الصارم الآن لـ 1vid.xyz/embed فقط، والباقي بدون صندوق (عادي) */
 function sandboxForUrl(url){
-  let host = '';
-  try { host = new URL(url).hostname.toLowerCase(); } catch(e) { return null; }
-  for (const vip of VIP_NO_SANDBOX_DOMAINS) {
-    if (host === vip || host.endsWith('.' + vip)) {
-      console.log('[Sandbox] ✅ VIP (no sandbox):', host);
-      return null;
-    }
+  if (is1vidEmbedStrict(url)) {
+    console.log('[Sandbox] 🔒 Strict sandbox (1vid.xyz/embed only):', url);
+    return 'allow-scripts allow-same-origin';
   }
-  console.log('[Sandbox] 🔒 Strict sandbox:', host);
-  return 'allow-scripts allow-same-origin';
+  console.log('[Sandbox] ✅ No sandbox (normal):', url);
+  return null;
 }
 
 function tryEmbed(url){
   return new Promise(resolve => {
-    /* ★ رفع تلقائي HTTP → HTTPS */
     url = resolvePlayableUrl(url);
     const normalized = normalizeEmbedUrl(url);
     destroyPlayers(); hidePlayerError();
     video.style.display='none'; controls.style.display='none';
     bigPlay.classList.add('hide');
     
-    /* ★ تم إزالة checkMixedContent — لا حظر بعد الآن */
-    
     const iframe = document.createElement('iframe');
     const vip = isVIPDomain(normalized);
-    const sandboxValue = vip ? null : (protectAds ? sandboxForUrl(normalized) : null);
+    
+    /* ★ الصندوق الرملي فقط لـ 1vid.xyz/embed */
+    const isStrict1vid = is1vidEmbedStrict(normalized);
+    const sandboxValue = (isStrict1vid && protectAds)
+      ? 'allow-scripts allow-same-origin'
+      : null;
     lastAttemptUsedSandbox = (sandboxValue !== null);
     
     if (sandboxValue !== null) iframe.sandbox = sandboxValue;
@@ -1382,12 +1388,13 @@ function tryEmbed(url){
         'camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; ' +
         'payment; usb; web-share; screen-wake-lock; xr-spatial-tracking');
       iframe.setAttribute('allowfullscreen', 'true');
-      console.log('[Embed] 🎯 VIP domain (no sandbox):', normalized);
+      console.log('[Embed] 🎯 VIP domain:', normalized, '| sandbox:', sandboxValue);
     } else {
       iframe.setAttribute('referrerpolicy', 'no-referrer');
       iframe.setAttribute('allow',
         'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
       iframe.setAttribute('allowfullscreen', 'true');
+      console.log('[Embed] 🔓 Normal embed:', normalized, '| sandbox:', sandboxValue);
     }
     
     iframe.setAttribute('loading', 'eager');
@@ -1411,54 +1418,59 @@ async function playSource(url, forcedType = null){
     showPlayerError('لا يوجد رابط في هذا السيرفر.');
     return;
   }
-  /* ★ رفع تلقائي HTTP → HTTPS */
+
+  /* ★ نحتفظ بالرابط الأصلي (قد يكون http) لاستخدامه مع البروكسي إذا فشلت الترقية */
+  const originalUrl = url;
   url = resolvePlayableUrl(url);
   currentActiveUrl = url;
   currentActiveType = forcedType;
   lastAttemptUsedSandbox = false;
-  
-  /* ★ تم إزالة checkMixedContent — لا حظر */
-  
+
+  /* ★ إذا الرابط http والصفحة https: نقلل وقت المحاولة المباشرة ونتحول سريعاً للبروكسي */
+  const wasHttp = /^http:\/\//i.test(originalUrl);
+  const isHttpOnHttps = wasHttp && typeof location !== 'undefined' && location.protocol === 'https:';
+  const directTimeout   = isHttpOnHttps ? 5000 : 12000;
+  const directShortTime = isHttpOnHttps ? 4000 : 10000;
+
   const token = ++playerAttemptToken;
   destroyPlayers(); hidePlayerError();
   loader.classList.add('on'); bigPlay.classList.add('hide');
   let type = forcedType || detectStreamType(url);
   if (type === 'embed' && !allowEmbed) type = 'auto';
-  console.log('[Player] Trying', type, '→', url);
+  console.log('[Player] Trying', type, '→', url, '| original:', originalUrl, '| httpOnHttps:', isHttpOnHttps);
   let ok = false;
   try {
     if (type === 'embed') {
       ok = await tryEmbed(url);
     }
     else if (type === 'hls') {
-      ok = await tryHLS(url, 12000);
-      /* ★ محاولة Proxy إذا فشل المباشر */
+      ok = await tryHLS(url, directTimeout);
       if (!ok && token === playerAttemptToken) {
-        const pu = proxyMediaUrl(url);
+        const pu = proxyMediaUrl(originalUrl);
         if (pu) {
-          console.log('[Player] Retry HLS via proxy');
+          console.log('[Player] Retry HLS via proxy (original http):', pu);
           loader.classList.add('on');
           ok = await tryHLS(pu, 15000);
         }
       }
     }
     else if (type === 'mpegts') {
-      ok = await tryMPEGTS(url, 12000);
+      ok = await tryMPEGTS(url, directTimeout);
       if (!ok && token === playerAttemptToken) {
-        const pu = proxyMediaUrl(url);
+        const pu = proxyMediaUrl(originalUrl);
         if (pu) {
-          console.log('[Player] Retry MPEGTS via proxy');
+          console.log('[Player] Retry MPEGTS via proxy (original http):', pu);
           loader.classList.add('on');
           ok = await tryMPEGTS(pu, 15000);
         }
       }
     }
     else if (type === 'native') {
-      ok = await tryNative(url, 10000);
+      ok = await tryNative(url, directShortTime);
       if (!ok && token === playerAttemptToken) {
-        const pu = proxyMediaUrl(url);
+        const pu = proxyMediaUrl(originalUrl);
         if (pu) {
-          console.log('[Player] Retry native via proxy');
+          console.log('[Player] Retry native via proxy (original http):', pu);
           loader.classList.add('on');
           ok = await tryNative(pu, 15000);
         }
@@ -1468,15 +1480,14 @@ async function playSource(url, forcedType = null){
       if (looksLikeHtmlPage(url) && allowEmbed) {
         ok = await tryEmbed(url);
       } else {
-        ok = await tryHLS(url, 8000);
-        if (!ok && token === playerAttemptToken) ok = await tryNative(url, 5000);
-        if (!ok && token === playerAttemptToken) ok = await tryMPEGTS(url, 5000);
+        ok = await tryHLS(url, isHttpOnHttps ? 4000 : 8000);
+        if (!ok && token === playerAttemptToken) ok = await tryNative(url, isHttpOnHttps ? 3000 : 5000);
+        if (!ok && token === playerAttemptToken) ok = await tryMPEGTS(url, isHttpOnHttps ? 3000 : 5000);
         if (!ok && allowEmbed && token === playerAttemptToken) ok = await tryEmbed(url);
-        /* ★ آخر محاولة: Proxy */
         if (!ok && token === playerAttemptToken) {
-          const pu = proxyMediaUrl(url);
+          const pu = proxyMediaUrl(originalUrl);
           if (pu) {
-            console.log('[Player] Auto: last resort via proxy');
+            console.log('[Player] Auto: last resort via proxy (original http):', pu);
             loader.classList.add('on');
             ok = await tryHLS(pu, 8000);
             if (!ok && token === playerAttemptToken) ok = await tryNative(pu, 5000);
