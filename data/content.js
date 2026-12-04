@@ -4777,12 +4777,12 @@ window.__CINEMA_DATA__ = {
     {
       "name": "ثمانية 2",
       "poster": "https://yt3.googleusercontent.com/Of52TD4mOCdcLf35VgQr9XuzyyZh9Oc5XE1R2o_rgNYsIpO94AcvZvCOumUSEps3oDK9Iumqeg=s900-c-k-c0x00ffffff-no-rj",
-      "stream": "https://mixdrop.ps/e/owwdln3whlpmro",
+      "stream": "http://449347dd.xyz:2052/live/22815823517128/15765795463530/736183.ts",
       "desc": "قناة ثمانية 2 - بث مباشر",
       "sources": [
         {
           "label": "سيرفر مباشر",
-          "url": "https://mixdrop.ps/e/owwdln3whlpmro"
+          "url": "http://449347dd.xyz:2052/live/22815823517128/15765795463530/736183.ts"
         }
       ]
     },
